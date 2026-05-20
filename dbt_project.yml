@@ -1,0 +1,27 @@
+name: healthcare_claims_ae_lab
+version: '1.0.0'
+config-version: 2
+
+profile: healthcare_claims_ae_lab
+
+model-paths: ["models"]
+seed-paths: ["seeds"]
+test-paths: ["tests"]
+
+target-path: "target"
+clean-targets:
+  - "target"
+  - "dbt_packages"
+
+seeds:
+  healthcare_claims_ae_lab:
+    +quote_columns: false
+
+models:
+  healthcare_claims_ae_lab:
+    staging:
+      +materialized: view
+    intermediate:
+      +materialized: view
+    marts:
+      +materialized: table

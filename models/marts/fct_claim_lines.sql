@@ -1,0 +1,25 @@
+select
+    claim_id,
+    claim_line_id,
+    member_id,
+    provider_id,
+    service_code,
+    service_category,
+    service_group,
+    service_date,
+    paid_date,
+    incurred_month,
+    paid_month,
+    paid_amount,
+    claim_status,
+    lob,
+    provider_name,
+    provider_type,
+    facility_flag,
+    provider_region,
+    finalized_paid_flag,
+    adjustment_flag,
+    paid_before_service_flag,
+    unmapped_service_code_flag
+
+from {{ ref('int_claim_lines_enriched') }}

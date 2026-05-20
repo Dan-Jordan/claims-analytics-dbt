@@ -1,0 +1,94 @@
+version: 2
+
+models:
+  - name: fct_claim_lines
+    description: >
+      Claim-line fact table enriched with provider and service-category context.
+      Grain: one row per claim line.
+    columns:
+      - name: claim_line_id
+        description: Unique claim-line identifier.
+        tests:
+          - not_null
+      - name: member_id
+        description: Synthetic member identifier.
+        tests:
+          - not_null
+      - name: provider_id
+        description: Synthetic provider identifier.
+        tests:
+          - relationships:
+              to: ref('dim_providers')
+              field: provider_id
+      - name: paid_amount
+        description: Paid amount at the claim-line grain.
+        tests:
+          - not_null
+      - name: lob
+        description: Line of business.
+        tests:
+          - accepted_values:
+              values: ['Commercial', 'Medicare', 'Medicaid']
+
+  - name: fct_member_months
+    description: >
+      Eligible member-month fact table.
+      Grain: one row per member per eligibility month.
+    columns:
+      - name: member_id
+        tests:
+          - not_null
+      - name: eligibility_month
+        tests:
+          - not_null
+      - name: lob
+        tests:
+          - accepted_values:
+              values: ['Commercial', 'Medicare', 'Medicaid']
+
+  - name: dim_providers
+    description: Provider dimension.
+    columns:
+      - name: provider_id
+        tests:
+          - unique
+          - not_null
+
+  - name: mart_monthly_paid_claims
+    description: >
+      Monthly paid claims by LOB and service category.
+      Grain: paid month + LOB + service category + service group.
+    columns:
+      - name: paid_month
+        description: Month based on paid_date.
+      - name: lob
+        description: Line of business.
+      - name: paid_claims_dollars
+        description: Sum of paid_amount for finalized paid/adjusted claim lines.
+
+  - name: mart_pmpm_by_lob
+    description: >
+      Monthly paid claims PMPM by line of business.
+      Numerator: paid claims dollars for finalized paid/adjusted claim lines.
+      Denominator: eligible member months.
+      Grain: month + LOB.
+    columns:
+      - name: month
+        description: Month of PMPM calculation. Claims use paid_month; membership uses eligibility_month.
+        tests:
+          - not_null
+      - name: lob
+        description: Line of business.
+        tests:
+          - accepted_values:
+              values: ['Commercial', 'Medicare', 'Medicaid']
+      - name: paid_claims_dollars
+        description: Paid claims numerator.
+        tests:
+          - not_null
+      - name: member_months
+        description: Eligible member-month denominator.
+        tests:
+          - not_null
+      - name: pmpm
+        description: Paid claims dollars divided by member months.

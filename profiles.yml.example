@@ -1,0 +1,7 @@
+healthcare_claims_ae_lab:
+  target: dev
+  outputs:
+    dev:
+      type: duckdb
+      path: healthcare_claims.duckdb
+      threads: 4

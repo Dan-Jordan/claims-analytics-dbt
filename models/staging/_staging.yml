@@ -1,0 +1,64 @@
+version: 2
+
+models:
+  - name: stg_claim_lines
+    description: Cleaned claim-line-level staging model from raw synthetic claims.
+    columns:
+      - name: claim_line_id
+        description: Unique claim line identifier in the raw claims feed.
+        tests:
+          - not_null
+      - name: claim_id
+        description: Claim header identifier. Multiple claim lines may belong to one claim.
+        tests:
+          - not_null
+      - name: member_id
+        description: Synthetic member identifier.
+        tests:
+          - not_null
+      - name: provider_id
+        description: Synthetic provider identifier. Some records intentionally have null providers for learning.
+      - name: service_code
+        description: Short service code used to map claims into service categories.
+        tests:
+          - not_null
+      - name: claim_status
+        description: Claim status from the source claim line.
+        tests:
+          - accepted_values:
+              values: ['paid', 'denied', 'voided', 'adjusted']
+      - name: lob
+        description: Line of business.
+        tests:
+          - accepted_values:
+              values: ['Commercial', 'Medicare', 'Medicaid']
+
+  - name: stg_member_months
+    description: One row per eligible synthetic member per month.
+    columns:
+      - name: member_id
+        tests:
+          - not_null
+      - name: eligibility_month
+        tests:
+          - not_null
+      - name: lob
+        tests:
+          - accepted_values:
+              values: ['Commercial', 'Medicare', 'Medicaid']
+
+  - name: stg_providers
+    description: Synthetic provider dimension staging model.
+    columns:
+      - name: provider_id
+        tests:
+          - unique
+          - not_null
+
+  - name: stg_service_category_mapping
+    description: Mapping from service_code to service category and group.
+    columns:
+      - name: service_code
+        tests:
+          - unique
+          - not_null
