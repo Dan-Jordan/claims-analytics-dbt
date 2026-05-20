@@ -23,6 +23,9 @@ seeds/*.csv
 # Local dbt profile (use profiles.yml.example as reference)
 profiles.yml
 
+# Environment variables
+.env
+
 # IDE
 .vscode/
 .idea/
