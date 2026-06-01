@@ -180,7 +180,7 @@ The seed data includes intentional errors so there is always something meaningfu
 ## Planned improvements
 
 - **Macros ✓** — `finalized_paid_filter()` macro encapsulates the finalized-paid WHERE clause; both mart models call `{{ finalized_paid_filter() }}` instead of repeating inline logic
-- **Exposures** — declare `mart_pmpm_by_lob` as a dashboard dependency so it appears as a terminal node in the lineage DAG
+- **Exposures ✓** — `pmpm_dashboard` exposure declared in `_marts.yml`; `mart_pmpm_by_lob` appears as a terminal node in the lineage DAG with its downstream consumer identified
 - **Sources** — replace `ref()` calls on seed tables in staging models with `source()` declarations, which is standard practice for registered raw inputs
 
 Implementation notes are in [CLAUDE.md](CLAUDE.md).

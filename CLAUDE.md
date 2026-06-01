@@ -30,7 +30,7 @@ This project is deliberately chosen to exercise skills that transfer directly to
 
 **Base project complete.** All staging, intermediate, and mart models are built, tested, and documented. The full DAG from raw seed data through `mart_pmpm_by_lob` is working.
 
-**Improvements in progress:** Macros complete ✓. Next: exposures, sources, lineage exploration. See [Planned improvements](#planned-improvements).
+**Improvements in progress:** Macros ✓, exposures ✓. Next: sources, lineage exploration. See [Planned improvements](#planned-improvements).
 
 ---
 
@@ -211,6 +211,7 @@ Two types of tests are in use:
 | Singular tests over generic tests for date and service-category rules | The logic is too specific for a generic test — these need custom SQL to express correctly. |
 | Seed CSVs gitignored | Generated files don't belong in version control. The generator script is the source of truth. |
 | `finalized_paid_filter()` macro | Eliminates duplicated WHERE clause across both mart models — a business rule change is now a single-file edit. |
+| Exposure declared in `_marts.yml` | `pmpm_dashboard` exposure connects `mart_pmpm_by_lob` to its downstream consumer in the lineage graph, making dependencies visible. |
 
 ---
 
@@ -226,29 +227,9 @@ These are the next build steps — each one demonstrates a production dbt practi
 
 ---
 
-### 2. dbt Exposures
+### 2. dbt Exposures ✓
 
-**What they are:** YAML metadata blocks that declare which downstream consumers — dashboards, reports, BI tools — depend on specific dbt models. They appear as terminal nodes in the lineage graph, making it clear what breaks if a model changes.
-
-**The problem today:** `mart_pmpm_by_lob` is the terminal output a reporting tool would consume, but nothing in the project declares that dependency. The lineage graph ends at the mart.
-
-**Task:** Add an `exposures:` block to [models/marts/_marts.yml](models/marts/_marts.yml) for `mart_pmpm_by_lob`. Include `type`, `maturity`, `owner`, and `depends_on`. Run `dbt docs generate && dbt docs serve` and confirm the exposure appears as a terminal node in the DAG. Update the decisions log.
-
-```yaml
-exposures:
-  - name: pmpm_dashboard
-    type: dashboard
-    maturity: medium
-    owner:
-      name: Dan Jordan
-      email: danjordan018@gmail.com
-    description: >
-      Monthly PMPM by LOB report consumed by the finance team.
-    depends_on:
-      - ref('mart_pmpm_by_lob')
-```
-
-Reference: [dbt exposure docs](https://docs.getdbt.com/docs/build/exposures)
+`pmpm_dashboard` exposure added to `_marts.yml`. Declares `mart_pmpm_by_lob` as the source for a downstream dashboard. Appears as a terminal node in the lineage DAG when running `dbt docs generate && dbt docs serve`.
 
 ---
 
