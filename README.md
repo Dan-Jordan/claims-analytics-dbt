@@ -22,10 +22,10 @@ The terminal output is `mart_pmpm_by_lob`: a tested, documented mart that calcul
 
 | Layer | Tool |
 |---|---|
-| Transformation | dbt Core |
-| Database | DuckDB (embedded, no server required) |
+| Transformation | dbt Core 1.11.11 |
+| Database | DuckDB 1.10.1 (embedded, no server required) |
 | Data | Python-generated synthetic CSV seeds |
-| Python | 3.11+ |
+| Python | 3.13 |
 
 ---
 
