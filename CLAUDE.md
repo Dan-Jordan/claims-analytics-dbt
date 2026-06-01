@@ -30,7 +30,7 @@ This project is deliberately chosen to exercise skills that transfer directly to
 
 **Base project complete.** All staging, intermediate, and mart models are built, tested, and documented. The full DAG from raw seed data through `mart_pmpm_by_lob` is working.
 
-**Improvements in progress:** Macros ✓, exposures ✓. Next: sources, lineage exploration. See [Planned improvements](#planned-improvements).
+**Improvements in progress:** Macros ✓, exposures ✓, sources ✓. Next: lineage exploration. See [Planned improvements](#planned-improvements).
 
 ---
 
@@ -212,6 +212,7 @@ Two types of tests are in use:
 | Seed CSVs gitignored | Generated files don't belong in version control. The generator script is the source of truth. |
 | `finalized_paid_filter()` macro | Eliminates duplicated WHERE clause across both mart models — a business rule change is now a single-file edit. |
 | Exposure declared in `_marts.yml` | `pmpm_dashboard` exposure connects `mart_pmpm_by_lob` to its downstream consumer in the lineage graph, making dependencies visible. |
+| `source()` over `ref()` for raw seeds in staging | Formally registers seeds as declared sources; standard practice for raw inputs in production dbt projects. In production, `raw_claim_lines` and `raw_member_months` would be external tables loaded by an upstream pipeline — not seeds — and `raw_providers` and `raw_service_category_mapping` would be the only legitimate seeds. All four are declared as sources here to demonstrate the pattern. |
 
 ---
 
@@ -233,15 +234,9 @@ These are the next build steps — each one demonstrates a production dbt practi
 
 ---
 
-### 3. dbt Sources
+### 3. dbt Sources ✓
 
-**What they are:** `source()` declarations in YAML that formally register raw tables as named inputs. This enables `dbt source freshness` checks and shows seeds as proper source nodes in the lineage graph rather than anonymous model inputs.
-
-**The problem today:** Staging models use `{{ ref('raw_claim_lines') }}` etc., which works but treats seed tables as models rather than declared sources. In a production project with real upstream tables, you'd always use `source()`.
-
-**Task:** Add a `sources:` block to `models/staging/_staging.yml`. Replace `ref()` calls in staging models with `{{ source('raw', 'claim_lines') }}` etc. Run `dbt build` to confirm nothing breaks. Update the decisions log.
-
-Reference: [dbt sources docs](https://docs.getdbt.com/docs/build/sources)
+`sources:` block added to `_staging.yml` declaring all four raw seeds under the source name `raw`. All four staging models updated to use `{{ source('raw', '...') }}` instead of `{{ ref('raw_...') }}`. `dbt build` passes cleanly.
 
 ---
 
