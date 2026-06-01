@@ -1,6 +1,6 @@
 with source as (
 
-    select * from {{ ref('raw_member_months') }}
+    select * from {{ source('raw', 'member_months') }}
 
 ),
 

@@ -1,6 +1,6 @@
 with source as (
 
-    select * from {{ ref('raw_service_category_mapping') }}
+    select * from {{ source('raw', 'service_category_mapping') }}
 
 ),
 

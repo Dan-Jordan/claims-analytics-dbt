@@ -46,7 +46,8 @@ models:
       - name: lob
         tests:
           - accepted_values:
-              values: ['Commercial', 'Medicare', 'Medicaid']
+              arguments:
+                values: ['Commercial', 'Medicare', 'Medicaid']
 
   - name: dim_providers
     description: Provider dimension.
@@ -83,7 +84,8 @@ models:
         description: Line of business.
         tests:
           - accepted_values:
-              values: ['Commercial', 'Medicare', 'Medicaid']
+              arguments:
+                values: ['Commercial', 'Medicare', 'Medicaid']
       - name: paid_claims_dollars
         description: Paid claims numerator.
         tests:

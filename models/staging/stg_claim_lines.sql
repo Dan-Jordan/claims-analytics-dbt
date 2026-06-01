@@ -1,6 +1,6 @@
 with source as (
 
-    select * from {{ ref('raw_claim_lines') }}
+    select * from {{ source('raw', 'claim_lines') }}
 
 ),
 
