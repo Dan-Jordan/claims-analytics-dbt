@@ -94,3 +94,15 @@ models:
           - not_null
       - name: pmpm
         description: Paid claims dollars divided by member months.
+
+exposures:
+  - name: pmpm_dashboard
+    type: dashboard
+    maturity: medium
+    owner:
+      name: Dan Jordan
+      email: danjordan018@gmail.com
+    description: >
+      Monthly PMPM by LOB report consumed by the finance team.
+    depends_on:
+      - ref('mart_pmpm_by_lob')
