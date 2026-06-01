@@ -182,5 +182,6 @@ The seed data includes intentional errors so there is always something meaningfu
 - **Macros ✓** — `finalized_paid_filter()` macro encapsulates the finalized-paid WHERE clause; both mart models call `{{ finalized_paid_filter() }}` instead of repeating inline logic
 - **Exposures ✓** — `pmpm_dashboard` exposure declared in `_marts.yml`; `mart_pmpm_by_lob` appears as a terminal node in the lineage DAG with its downstream consumer identified
 - **Sources ✓** — `sources:` block declared in `_staging.yml`; all four staging models use `{{ source('raw', '...') }}` instead of `{{ ref('raw_...') }}`, registering seeds as proper named inputs
+- **Lineage exploration ✓** — full DAG traced in `dbt docs serve`; impact analysis practiced with `dbt ls --select int_claim_lines_enriched+`, confirming all downstream models and tests are surfaced by one command
 
 Implementation notes are in [CLAUDE.md](CLAUDE.md).

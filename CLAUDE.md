@@ -30,7 +30,7 @@ This project is deliberately chosen to exercise skills that transfer directly to
 
 **Base project complete.** All staging, intermediate, and mart models are built, tested, and documented. The full DAG from raw seed data through `mart_pmpm_by_lob` is working.
 
-**Improvements in progress:** Macros ✓, exposures ✓, sources ✓. Next: lineage exploration. See [Planned improvements](#planned-improvements).
+**All planned improvements complete:** Macros ✓, exposures ✓, sources ✓, lineage exploration ✓. See [Planned improvements](#planned-improvements).
 
 ---
 
@@ -240,13 +240,16 @@ These are the next build steps — each one demonstrates a production dbt practi
 
 ---
 
-### 4. Lineage exploration
+### 4. Lineage exploration ✓
 
-**What it is:** The full DAG exists — every `ref()` is a dependency edge — but it hasn't been explored in the docs UI or used for impact analysis.
+Explored the full DAG in `dbt docs serve`. Traced the path from raw seed nodes through staging, intermediate, and mart models to the `pmpm_dashboard` exposure terminal node. Ran impact analysis:
 
-**Tasks:**
-1. Run `dbt docs generate && dbt docs serve`. Trace the full path from `raw_claim_lines` through to `mart_pmpm_by_lob` in the lineage graph.
-2. Practice impact analysis: run `dbt ls --select int_claim_lines_enriched+` and confirm that `fct_claim_lines`, `mart_monthly_paid_claims`, and `mart_pmpm_by_lob` all appear as downstream nodes.
-3. After adding exposures (step 2 above), re-run `dbt docs serve` and confirm the exposure appears as a terminal node — visually connecting the model to its consumer.
+```powershell
+dbt ls --select int_claim_lines_enriched+
+```
+
+Output confirmed `fct_claim_lines`, `mart_monthly_paid_claims`, `mart_pmpm_by_lob`, and `pmpm_dashboard` exposure all appear as downstream nodes. Tests attached to those models are also included in the output — one command shows the full blast radius of a change.
+
+**Key observation:** With seeds declared as sources, raw objects appear twice in the lineage graph — grey orphaned seed nodes and connected green source nodes representing the same underlying tables. This is a visual artifact of the seeds-as-sources pattern and is captured in the decisions log.
 
 Reference: [dbt node selection syntax](https://docs.getdbt.com/reference/node-selection/syntax)
