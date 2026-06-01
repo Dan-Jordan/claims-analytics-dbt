@@ -9,8 +9,7 @@ with paid_claims as (
 
     from {{ ref('fct_claim_lines') }}
 
-    where finalized_paid_flag = true
-      and paid_before_service_flag = false
+    where {{ finalized_paid_filter() }}
 
     group by
         paid_month,
