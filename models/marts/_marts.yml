@@ -18,8 +18,9 @@ models:
         description: Synthetic provider identifier.
         tests:
           - relationships:
-              to: ref('dim_providers')
-              field: provider_id
+              arguments:
+                to: ref('dim_providers')
+                field: provider_id
       - name: paid_amount
         description: Paid amount at the claim-line grain.
         tests:
@@ -28,7 +29,8 @@ models:
         description: Line of business.
         tests:
           - accepted_values:
-              values: ['Commercial', 'Medicare', 'Medicaid']
+              arguments:
+                values: ['Commercial', 'Medicare', 'Medicaid']
 
   - name: fct_member_months
     description: >
