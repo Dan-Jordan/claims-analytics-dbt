@@ -18,12 +18,6 @@ This file provides context for AI-assisted development. It is the source of trut
 
 This project is deliberately chosen to exercise skills that transfer directly to analytics engineering roles: dbt modeling patterns, data testing, metric definitions, semantic-layer thinking, and documentation discipline.
 
-**How to work with this developer:**
-- Connect new concepts to existing strengths in data modeling, logic, and analytical thinking
-- Explain the *why* behind patterns, not just the mechanics
-- Avoid over-scaffolding — this developer learns well by doing
-- When something is a real production convention vs. acceptable shortcut, say so explicitly
-
 ---
 
 ## Current status
@@ -194,7 +188,6 @@ Two types of tests are in use:
 - `metric_dictionary.md` is the source of truth for metric definitions — write the definition before writing the SQL
 
 ### Git
-- Use feature branches even for solo work: `git checkout -b add-macros`
 - Run `dbt build` before committing
 
 ---
@@ -218,7 +211,7 @@ Two types of tests are in use:
 
 ## Planned improvements
 
-These are the next build steps — each one demonstrates a production dbt practice not yet in the project. Work through them in order.
+All four planned improvements are complete. Captured here as a record of what was built and why.
 
 ---
 
