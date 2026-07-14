@@ -7,7 +7,7 @@ This file provides context for AI-assisted development. It is the source of trut
 ## Project identity
 
 **Name:** Healthcare Claims Analytics dbt
-**Purpose:** A portfolio project demonstrating dbt Core best practices on synthetic healthcare claims data. The terminal output is a tested, documented mart that calculates monthly PMPM (Per Member Per Month) by line of business.
+**Purpose:** A dbt Core project applying analytics engineering best practices to synthetic healthcare claims data. The terminal output is a tested, documented mart that calculates monthly PMPM (Per Member Per Month) by line of business.
 **Stack:** Python · dbt Core · DuckDB · Git
 
 ---
@@ -16,15 +16,17 @@ This file provides context for AI-assisted development. It is the source of trut
 
 19 years of healthcare data experience with an actuarial and modeling background. Python and data engineering are a growing focus, applied initially for automation and expanding into full data engineering and backend roles. The goal is to open doors to health tech and data engineering roles that build on deep domain knowledge.
 
-This project is deliberately chosen to exercise skills that transfer directly to analytics engineering roles: dbt modeling patterns, data testing, metric definitions, semantic-layer thinking, and documentation discipline.
+The project is built around dbt modeling patterns, data testing, metric definitions, semantic-layer thinking, and documentation discipline consistent with production analytics engineering practice.
 
 ---
 
-## Current status
+## Current phase
 
-**Base project complete.** All staging, intermediate, and mart models are built, tested, and documented. The full DAG from raw seed data through `mart_pmpm_by_lob` is working.
+**Phase 1 — Complete ✓** (macros, exposures, sources, lineage exploration). Archived in [docs/phases/phase-1.md](docs/phases/phase-1.md).
 
-**All planned improvements complete:** Macros ✓, exposures ✓, sources ✓, lineage exploration ✓. See [Planned improvements](#planned-improvements).
+**Next up: Phase 2 — Incremental model.** Not started. Phases 2–8 add one capability each — incremental model, snapshot, packages, semantic layer, Snowflake sprint (incl. multi-environment config), Databricks migration, CI/CD. See [Phase roadmap](#phase-roadmap).
+
+The base project is complete: all staging, intermediate, and mart models are built, tested, and documented, with the full DAG from raw seed data through `mart_pmpm_by_lob` working.
 
 ---
 
@@ -153,7 +155,7 @@ See [metric_dictionary.md](metric_dictionary.md) for authoritative plain-English
 | PMPM denominator date basis | `eligibility_month` |
 | Exclusions from PMPM numerator | `denied`, `voided`, and any row where `paid_before_service_flag = true` |
 
-**Date alignment caveat:** The numerator uses `paid_month` and the denominator uses `eligibility_month`. Acceptable for a learning project; a production healthcare finance model requires careful alignment of incurred, paid, and eligibility time periods.
+**Date alignment caveat:** The numerator uses `paid_month` and the denominator uses `eligibility_month`. Acceptable for this project's current scope; a production healthcare finance model requires careful alignment of incurred, paid, and eligibility time periods.
 
 **Centralized filter:** The filter `WHERE finalized_paid_flag = true AND paid_before_service_flag = false` is encapsulated in `{{ finalized_paid_filter() }}` (see `macros/finalized_paid_filter.sql`) and called from both mart models.
 
@@ -196,7 +198,7 @@ Two types of tests are in use:
 
 | Decision | Reason |
 |---|---|
-| DuckDB over Postgres | Zero-infrastructure local setup — no Docker, no server process. Right choice for a local dbt learning project. |
+| DuckDB over Postgres | Zero-infrastructure local setup — no Docker, no server process. Right choice for a local dbt project of this scale. |
 | Metric dictionary as a plain Markdown file | Establishes the habit of defining metrics in plain English before writing SQL. Mirrors the practice of a semantic layer. |
 | Seeded data-quality errors in the generator | Tests need something to catch. Seeding known errors makes test validation unambiguous. |
 | `finalized_paid_flag` derived in intermediate, not marts | Business logic belongs one layer upstream of aggregation. Marts filter on the flag, not on raw status values. |
@@ -206,43 +208,270 @@ Two types of tests are in use:
 | `finalized_paid_filter()` macro | Eliminates duplicated WHERE clause across both mart models — a business rule change is now a single-file edit. |
 | Exposure declared in `_marts.yml` | `pmpm_dashboard` exposure connects `mart_pmpm_by_lob` to its downstream consumer in the lineage graph, making dependencies visible. |
 | `source()` over `ref()` for raw seeds in staging | Formally registers seeds as declared sources; standard practice for raw inputs in production dbt projects. In production, `raw_claim_lines` and `raw_member_months` would be external tables loaded by an upstream pipeline — not seeds — and `raw_providers` and `raw_service_category_mapping` would be the only legitimate seeds. All four are declared as sources here to demonstrate the pattern. |
+| Source declarations use `schema: main` and explicit `identifier:` fields | DuckDB's default schema is `main` — without `schema: main`, dbt looks for a schema named `raw`, which doesn't exist. Seeds are stored under their full filename, so `identifier: raw_claim_lines` maps the clean source name (`claim_lines`) to the actual table. |
+| Generic test arguments nested under explicit `arguments:` property | Newer dbt versions deprecate bare test arguments; all generics in `_staging.yml` and `_marts.yml` were updated to the `arguments:` syntax to clear deprecation warnings. |
 
 ---
 
-## Planned improvements
+## Follow-ups
 
-All four planned improvements are complete. Captured here as a record of what was built and why.
-
----
-
-### 1. dbt Macros ✓
-
-`macros/finalized_paid_filter.sql` encapsulates the finalized-paid WHERE clause. Both mart models call `{{ finalized_paid_filter() }}` instead of repeating the inline filter. `dbt build` passes cleanly.
+| Item | Context | Planned resolution |
+|---|---|---|
+| Orphaned seed nodes in lineage graph | Declaring seeds as sources makes each raw object appear twice — a grey orphaned seed node and a connected green source node for the same table | Accepted for local dev; disappears on the prod target in Phase 6 when raw tables are loaded via stage + `COPY INTO` instead of `dbt seed` |
+| PMPM date alignment caveat | Numerator uses `paid_month`, denominator uses `eligibility_month` (see Business logic) | Acceptable at current scope; incurred/paid/eligibility alignment deliberately deferred |
+| Percentage-based test thresholds | dbt's `warn_if` / `error_if` operate on absolute row counts, not percentages | Phase 4 adds `dbt-expectations` proportion-based tests (`mostly:` parameter) |
 
 ---
 
-### 2. dbt Exposures ✓
+## Completed phase archives
 
-`pmpm_dashboard` exposure added to `_marts.yml`. Declares `mart_pmpm_by_lob` as the source for a downstream dashboard. Appears as a terminal node in the lineage DAG when running `dbt docs generate && dbt docs serve`.
+Full Goal / Built / Verified / Design decisions / Risks records for finished phases, archived verbatim:
 
----
-
-### 3. dbt Sources ✓
-
-`sources:` block added to `_staging.yml` declaring all four raw seeds under the source name `raw`. All four staging models updated to use `{{ source('raw', '...') }}` instead of `{{ ref('raw_...') }}`. `dbt build` passes cleanly.
+- [Phase 1 — macros, exposures, sources, lineage exploration](docs/phases/phase-1.md)
 
 ---
 
-### 4. Lineage exploration ✓
+## Phase roadmap
 
-Explored the full DAG in `dbt docs serve`. Traced the path from raw seed nodes through staging, intermediate, and mart models to the `pmpm_dashboard` exposure terminal node. Ran impact analysis:
+Goal: bring the remaining capabilities a production analytics engineering stack needs that Phase 1 didn't touch. **Each phase adds exactly one capability** — phases are logically separate, non-overlapping, and ordered so each builds context useful for the next. Every phase is additive: it extends the existing DAG rather than replacing any Phase 1 model, so the finished base project keeps working throughout.
 
-```powershell
-dbt ls --select int_claim_lines_enriched+
+| Phase | Adds | Platform | Status |
+|---|---|---|---|
+| 2 | Incremental model | DuckDB | planned |
+| 3 | Snapshot (SCD Type 2) | DuckDB | planned |
+| 4 | dbt-utils / dbt-expectations packages | DuckDB | planned |
+| 5 | Semantic layer (MetricFlow) | DuckDB | planned |
+| 6 | Snowflake sprint — real warehouse + multi-environment config | Snowflake (+ DuckDB dev) | planned |
+| 7 | Databricks Free Edition migration — permanent cloud home | Databricks | planned |
+| 8 | CI/CD with GitHub Actions | Databricks (whichever cloud target is live) | planned |
+
+Phases 2–5 are platform-independent and run entirely on local DuckDB — do them first, in order. Phases 6–8 implement the cloud warehouse strategy below.
+
+---
+
+## Cloud warehouse strategy
+
+Context: DuckDB is the right engine for local development, but it can't stand in for the *platform surface* a production cloud warehouse adds — connection management, cost controls, RBAC, real data loading. This project's ~12k rows don't need Snowflake or Databricks for scale; the warehouses are added for that platform surface, not throughput.
+
+### Core decision: add a cloud target, don't replace DuckDB
+
+dbt's central value proposition is that one project runs against different backends by swapping profile config. DuckDB stays as the fast, free local dev engine; the cloud warehouse becomes the `prod` target. Multi-environment config falls out of this naturally: dev runs locally on DuckDB, prod runs on a genuinely separate warehouse.
+
+### Platform sequencing: Snowflake sprint first, Databricks as permanent home
+
+Two platforms, two phases, deliberately ordered around their free-tier economics:
+
+| | Snowflake | Databricks Free Edition |
+|---|---|---|
+| Free offering | 30-day trial, $400 credits, then account suspended unless a card is added | Perpetually free; serverless compute only, no SLAs |
+| Fit for this project | dbt-on-Snowflake is the dominant AE stack; Snowflake is widely used in payer/health-plan analytics — aligns with the domain story | Lakehouse/Spark world; skews data-engineering rather than analytics-engineering — a complementary story |
+| Role here | **Phase 6:** time-boxed sprint to stand up the platform surface | **Phase 7:** permanent cloud home after the trial ends |
+
+Migrating the same dbt project across two adapters demonstrates adapter portability firsthand — same models, different backend.
+
+### What a cloud warehouse adds that DuckDB can't
+
+1. **Adapter portability and dialect differences** — swapping `dbt-duckdb` for `dbt-snowflake`/`dbt-databricks` and discovering what breaks (type casts, quoting, incremental strategy support).
+2. **Real data loading instead of `dbt seed`** — stage CSVs and `COPY INTO` raw tables, making the `source()` declarations point at genuinely external tables. Also eliminates the orphaned-seed-node lineage artifact.
+3. **Compute and cost management** — warehouse sizing, auto-suspend/auto-resume, watching credit consumption, reading query profiles. No DuckDB equivalent, since DuckDB has no metered compute to manage.
+4. **RBAC and grants** — separate loader/transformer/reporting roles, `grants:` config in dbt so marts are readable by a reporting role.
+5. **Zero-copy cloning and time travel** (Snowflake) — the mechanism behind instant dev environments and Slim CI patterns.
+6. **A persistent shared target for CI/CD** — a GitHub Actions workflow can't run against a local DuckDB file; it needs a warehouse that's always reachable (why Phase 8 comes after the cloud phases).
+
+Optional stretch (inside Phase 6, not its own phase): scale `generate_seed_data.py` to a few million claim lines so warehouse sizing and incremental-vs-full-refresh timing differences become *observable*. Secondary to the core scope — skip if the trial clock is running short.
+
+References: [Snowflake trial terms](https://docs.snowflake.com/en/user-guide/admin-trial-account) · [Databricks Free Edition limitations](https://docs.databricks.com/aws/en/getting-started/free-edition-limitations) · [dbt Core on Databricks](https://docs.databricks.com/aws/en/partners/prep/dbt)
+
+---
+
+## Phase 2: Incremental model (planned)
+
+**What:** Convert a high-volume model to `materialized='incremental'`.
+
+**Architecture decision:** Don't convert `fct_claim_lines` itself (it's the contract every other model depends on, and DuckDB + ~12k rows doesn't need it). Instead, add a new downstream model — e.g. `fct_claim_lines_incremental` or repurpose `mart_monthly_paid_claims` — as a sandbox that demonstrates the pattern without risking the existing DAG.
+
+**Technology / config:**
+- `unique_key: claim_line_id`
+- `incremental_strategy: merge` (DuckDB supports `delete+insert` and `merge`; `merge` is the more commonly used strategy in production)
+- Filter logic: `{% if is_incremental() %} where paid_date > (select max(paid_date) from {{ this }}) {% endif %}`
+
+**Validation steps:**
+- Run `dbt run --full-refresh` vs. a normal incremental run and observe the difference in `target/compiled` SQL
+- Simulate a late-arriving claim (a row with an old `service_date` but a new `paid_date`) and confirm the incremental filter still picks it up — this is the classic "late-arriving fact" problem in incremental design
+- Document the chosen `unique_key` and strategy in the decisions log with the *why*
+
+**Scope boundary:** Built and validated on DuckDB only. Phase 6 re-runs this same model on Snowflake to observe real `merge` behavior — that's a validation step there, not a rebuild.
+
+---
+
+## Phase 3: Snapshot for SCD Type 2 (planned)
+
+**What:** Add a dbt snapshot to track historical changes to a slowly changing dimension.
+
+**Architecture decision:** `stg_providers` is the best candidate — providers can change `provider_type`, `region`, or `facility_flag` over time (e.g., a practice gets acquired and changes region). Add a `snapshots/` directory (new top-level dir, add to `dbt_project.yml` if a custom path is needed — default `snapshots/` works without config).
+
+**Technology / config:**
+- Strategy: `check` (no reliable `updated_at` column in synthetic data) checking `provider_type`, `facility_flag`, `provider_region`
+- Target schema: snapshots typically write to their own schema (e.g., `snapshots`) — configure via `target_schema` in the snapshot config
+- To exercise it meaningfully, extend `scripts/generate_seed_data.py` (or a one-off script) to mutate one or two provider records between snapshot runs
+
+**Validation steps:**
+- Run `dbt snapshot` once, mutate a provider record, run again, and inspect `dbt_valid_from` / `dbt_valid_to` columns
+- Build a small downstream model that joins `fct_claim_lines` to the snapshot **as of the claim's service date** — this point-in-time join is the real deliverable, not just running `dbt snapshot`
+
+---
+
+## Phase 4: dbt-utils & dbt-expectations packages (planned)
+
+**What:** Add `packages.yml` and adopt 2-3 `dbt-utils` macros/tests to replace or augment hand-rolled logic.
+
+**Architecture decision:** Additive only — don't rip out the existing singular tests (the custom SQL logic remains valid and instructive). Instead, add `dbt-utils` versions alongside as a "here's the production-grade equivalent" comparison.
+
+**Technology / config:**
+```yaml
+# packages.yml
+packages:
+  - package: dbt-labs/dbt_utils
+    version: [">=1.0.0", "<2.0.0"]
 ```
+Run `dbt deps` after adding (installs into gitignored `dbt_packages/`).
 
-Output confirmed `fct_claim_lines`, `mart_monthly_paid_claims`, `mart_pmpm_by_lob`, and `pmpm_dashboard` exposure all appear as downstream nodes. Tests attached to those models are also included in the output — one command shows the full blast radius of a change.
+**Candidate adoptions:**
+- `dbt_utils.unique_combination_of_columns` on `fct_member_months` (member_id + eligibility_month should be unique) — generic-test replacement for a `unique` test on a composite key, which dbt core doesn't support natively
+- `dbt_utils.accepted_range` on `mart_pmpm_by_lob.pmpm` to flag implausible values (e.g., negative or > $5,000)
+- `dbt_utils.expression_is_true` or `dbt-expectations`'s proportion-based test to implement a percentage-of-violations threshold — pass if fewer than N% of rows violate, rather than requiring zero (`expect_column_values_to_be_in_set` with the `mostly:` parameter is the `dbt-expectations` equivalent)
 
-**Key observation:** With seeds declared as sources, raw objects appear twice in the lineage graph — grey orphaned seed nodes and connected green source nodes representing the same underlying tables. This is a visual artifact of the seeds-as-sources pattern and is captured in the decisions log.
+**Note:** `dbt-expectations` is a separate package with its own `mostly:` threshold support — worth adding alongside `dbt-utils` specifically to demonstrate the percentage-threshold pattern.
 
-Reference: [dbt node selection syntax](https://docs.getdbt.com/reference/node-selection/syntax)
+---
+
+## Phase 5: Semantic layer / MetricFlow (planned)
+
+**What:** Formalize `metric_dictionary.md` definitions as dbt Semantic Layer `metrics:` and `semantic_models:` YAML.
+
+**Architecture decision:** Build semantic models on top of `fct_claim_lines` and `fct_member_months` (the fact tables, not the marts) — this is the standard MetricFlow pattern: semantic models wrap facts/dimensions, metrics are defined on top, and `mart_pmpm_by_lob` becomes a candidate for *replacement* by a queryable metric rather than a static table (though keep the existing mart for comparison).
+
+**Technology / config:**
+- Define `semantic_models:` for `fct_claim_lines` (entities: `claim_line_id`, `member_id`, `provider_id`; dimensions: `paid_month`, `lob`, `service_category`; measures: `paid_claims_dollars` = sum of `paid_amount` filtered to `finalized_paid_filter()`)
+- Define `semantic_models:` for `fct_member_months` (entities: `member_id`; dimensions: `eligibility_month`, `lob`; measures: `member_months` = count)
+- Define `metrics:` — `paid_claims_dollars` (simple), `member_months` (simple), `pmpm` (ratio: numerator `paid_claims_dollars`, denominator `member_months`)
+- Query via `dbt sf query --metrics pmpm --group-by lob,metric_time__month` (requires MetricFlow CLI / dbt Cloud, or `dbt-metricflow` package for local use)
+
+**Validation steps:**
+- Reproduce the existing `mart_pmpm_by_lob` output via a MetricFlow query instead of a SQL model — directly demonstrates "define once, query anywhere"
+- Note in decisions log: this is the most infrastructure-heavy of the local phases (may require dbt Cloud or local MetricFlow setup) — flag as stretch goal if local DuckDB tooling proves limiting
+
+---
+
+## Phase 6: Snowflake sprint — real warehouse + multi-environment config (planned)
+
+**What:** A time-boxed sprint (30-day trial, $400 credits — plan the work *before* opening the account) that adds Snowflake as the project's `prod` target and covers the platform surface DuckDB can't provide, including multi-environment config: dev stays on local DuckDB, prod is the Snowflake warehouse.
+
+**Architecture decision:** DuckDB is not removed. `profiles.yml` gains a second target under the same `healthcare_claims_ae_lab` profile — `dev` (type: `duckdb`, default) and `prod` (type: `snowflake`). dbt supports different adapter types per target within one profile; no model SQL changes should be needed, and any that *are* needed are themselves the lesson (dialect portability).
+
+**Technology / config:**
+- `pip install dbt-snowflake` alongside `dbt-duckdb`
+- `prod` target in `profiles.yml.example` with account/user/role/warehouse/database fields documented (credentials via `env_var()`, never committed)
+- Snowflake objects: one `X-SMALL` warehouse with `AUTO_SUSPEND = 60`, a `raw` database (loaded data) and an `analytics` database (dbt output)
+- A custom `generate_schema_name` macro for per-developer or per-CI-run schemas within the Snowflake dev database
+
+**Scope (in order, sized to fit the 30-day window):**
+1. **Adapter portability:** run the full `dbt build --target prod` and fix whatever breaks; re-run the Phase 2 incremental model and compare `merge` behavior/compiled SQL vs. DuckDB
+2. **Real data loading:** replace `dbt seed` on the prod target with an internal stage + `COPY INTO` for the two "pipeline" tables (`raw_claim_lines`, `raw_member_months`), pointing the existing `source()` declarations at genuinely external tables; keep `raw_providers` / `raw_service_category_mapping` as legitimate seeds
+3. **Cost & compute:** observe auto-suspend/resume, read query profiles and query history, track credit burn across the sprint
+4. **RBAC & grants:** create `transformer` and `reporting` roles; use dbt `grants:` config so marts are readable by `reporting`
+5. **Zero-copy cloning & time travel:** clone the prod schema to create an instant dev environment; note this as the mechanism behind Slim CI
+6. *(Optional stretch, only if time allows)* scale the data generator to millions of claim lines to make warehouse sizing and incremental-vs-full-refresh timing observable
+
+**Validation steps:**
+- `dbt build` (dev/DuckDB) and `dbt build --target prod` (Snowflake) both pass cleanly from the same project
+- All tests pass against Snowflake-loaded (non-seed) raw tables
+- Screenshot/record query history and credit usage before the trial ends — the account suspends at day 30, so capture evidence of the work
+- Document every dialect difference encountered in the decisions log
+
+---
+
+## Phase 7: Databricks Free Edition migration — permanent cloud home (planned)
+
+**What:** After the Snowflake trial ends, migrate the prod target to Databricks Free Edition — perpetually free (serverless-only, no SLAs), so the project has a durable cloud home going forward. Migrating the same project across a *second* adapter proves out adapter portability rather than just asserting it.
+
+**Architecture decision:** Same pattern as Phase 6 — dev stays DuckDB, `prod` target repoints to Databricks (`dbt-databricks` adapter, serverless SQL warehouse). No new dbt features in this phase; the "add" is the second platform and its concepts.
+
+**Technology / config:**
+- `dbt-databricks` adapter; connect via serverless SQL warehouse HTTP path + personal access token (via `env_var()`)
+- Unity Catalog three-level namespace (`catalog.schema.table`) — map raw vs. analytics to separate schemas/catalogs
+- Load raw CSVs as Delta tables (Unity Catalog volumes or the add-data UI) so `source()` again points at externally loaded tables
+
+**Scope:**
+1. Repoint `prod`, run `dbt build --target prod`, fix dialect breaks; compare against the Snowflake breakage list from Phase 6
+2. Map the existing staging/intermediate/marts layers onto medallion (bronze/silver/gold) vocabulary — a documentation exercise, not a restructure; record the mapping here
+3. Delta Lake basics: table history (`DESCRIBE HISTORY`) as the Databricks analog to Snowflake time travel
+
+**Validation steps:**
+- Full `dbt build --target prod` passes on Databricks with all tests green
+- Decisions log entry comparing the two adapters: what broke where, and which platform concepts map to which (time travel ↔ table history, cloning ↔ shallow clone, etc.)
+
+---
+
+## Phase 8: CI/CD with GitHub Actions (planned)
+
+**What:** A GitHub Actions workflow that runs `dbt build` against the permanent cloud target on every pull request. This is deliberately last: CI needs a persistent, always-reachable warehouse (impossible with a local DuckDB file), so it depends on Phase 7's permanent home being live.
+
+**Technology / config:**
+- Workflow: checkout → set up Python → install `dbt-databricks` → `dbt deps` → `dbt build --target ci`
+- Warehouse credentials as GitHub Actions secrets, read via `env_var()` in `profiles.yml` (a repo-committed CI profile, not the local `~/.dbt` one)
+- A dedicated `ci` target writing to an isolated schema so CI runs never touch prod objects
+
+**Scope:**
+1. Basic PR gate: full `dbt build` on every pull request, red/green status on the PR
+2. *(Stretch)* Slim CI: upload `manifest.json` as an artifact from main-branch runs, then `dbt build --select state:modified+ --defer --state <path>` on PRs so only changed models and their descendants run
+
+**Validation steps:**
+- Open a PR with a deliberate test failure and confirm the workflow blocks it; fix and confirm green
+- Confirm CI schema objects are isolated from prod and cleaned up (or overwritten) between runs
+
+---
+
+### Phase roadmap decisions log (to fill in as work progresses)
+
+| Decision | Reason |
+|---|---|
+| Cloud warehouse added as a second dbt target, not a DuckDB replacement | dbt's portability is the core value proposition; DuckDB stays as the fast free dev engine, and dev/prod separation becomes real instead of simulated. |
+| Snowflake sprint (Phase 6) before Databricks permanent home (Phase 7) | Snowflake's free tier is a hard 30-day/$400 time-box, then the account suspends; Databricks Free Edition is perpetually free. Do the time-boxed Snowflake work first, then settle into the platform that stays available long-term. |
+| CI/CD deferred to Phase 8 | A CI workflow needs a persistent, always-reachable warehouse target — it cannot run against a local DuckDB file, so it depends on the permanent cloud home from Phase 7. |
+| _(populate further as each phase is implemented)_ | |
+
+---
+
+## What makes a good note
+
+RAG's value over a plain LLM conversation is specificity to *your* history —
+not general knowledge you could re-derive or re-look-up at any time. Use this
+to judge whether a suggested note is worth capturing:
+
+**Good fit — capture these:**
+- Project-specific facts, configs, and gotchas (e.g. "Render needs `plan: free`
+  set explicitly or it defaults to Starter")
+- Decisions and the *why* behind them (the kind of entry that belongs in the
+  Decisions Log) — easy to re-litigate later if the reasoning isn't written down
+- Errors and their fixes, especially ones tied to this project's specific setup
+  (Docker images, env vars, dependency versions)
+- Anything that "fades" — you understood it when it happened, but the specific
+  detail (exact env var name, exact error string, exact workaround) won't stick
+
+**Poor fit — skip or trim these:**
+- General concepts you've understood well enough to retain or re-explain
+  (e.g. "what `create_async_engine` does," "what a SQLAlchemy session is") —
+  low retrieval value, since you could reconstruct or re-look-up the
+  explanation easily
+- Tutorials/how-tos that aren't tied to a project-specific decision or gotcha
+- Patterns with no `project:` tag and no connection to this project's own
+  history — if it's pure general knowledge, a note doesn't add much
+
+**When reviewing a suggested note:** if it reads like documentation anyone
+could write, it's probably a poor fit. If it reads like "future-you would
+otherwise have to re-debug or re-decide this," it's a good fit. When a note is
+mixed (a general tutorial with one real gotcha buried in it), extract just the
+project-specific part rather than keeping the whole thing.
+
+---
