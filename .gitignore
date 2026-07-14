@@ -23,6 +23,11 @@ seeds/*.csv
 # Local dbt profile (use profiles.yml.example as reference)
 profiles.yml
 
+# Claude Code tooling (personal dev config)
+# — except commands/, which holds shared project slash commands (checked in)
+.claude/*
+!.claude/commands/
+
 # Project-specific
 NOTES.md
 
